@@ -71,6 +71,8 @@ class EventBus:
         self.run_id = run_id or uuid.uuid4().hex[:12]
         self._seq = 0
         self._events: list[Event] = []
+        # 外部 sink：每个事件 emit 后立刻外发（jsonl / OTLP span / 队列均可）
+        self._sink: Callable[[Event], None] | None = None
 
     def emit(
         self,
@@ -91,6 +93,12 @@ class EventBus:
         )
         self._seq += 1
         self._events.append(event)
+        if self._sink is not None:
+            try:
+                self._sink(event)
+            except Exception:  # noqa: BLE001
+                # 可观测性不能反过来把主流程搞挂：sink 故障吞掉，事件仍在内存里
+                pass
         return event
 
     @property
@@ -108,7 +116,11 @@ class EventBus:
         return [e for e in self._events if e.type == type]
 
     def sink(self, fn: Callable[[Event], None]) -> None:
-        """把事件实时外发（不改变内部保留）。"""
+        """注册实时外发。只影响**之后**的事件（要补历史用 ``flush_to``）。"""
+        self._sink = fn
+
+    def flush_to(self, fn: Callable[[Event], None]) -> None:
+        """把已保留的事件按序补发一遍（演示 / 落盘用）。"""
         for e in self._events:
             fn(e)
 

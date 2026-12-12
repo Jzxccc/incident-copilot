@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "48808d28-8afd-4896-b13c-9643ad7f484f",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\candidate.json",
+  "output": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\agent-lifecycle.html",
+  "specification": {
+    "sha256": "ed1721e729fc1b7ec02a72aeb23f5693e05dc83bf9aa3172e6247fc4bfab736d",
+    "bytes": 10048
+  },
+  "artifact": {
+    "sha256": "0e04df0ca373ee960adc7fb89cb92eec5c022d0ec46ed39fe065b02538883641",
+    "bytes": 949895
+  }
+}
