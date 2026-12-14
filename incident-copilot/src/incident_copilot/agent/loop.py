@@ -22,6 +22,7 @@ import asyncio
 import json
 import random
 import time
+import uuid
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -186,7 +187,9 @@ class AgentLoop:
     ) -> RunResult:
         """跑完一个任务。**永不无限循环**：任何路径都有终止原因。"""
         cfg = self.config
-        bus = bus or EventBus()
+        # run_id 是一次运行的关联键：跨进程唯一的 uuid，外部传入可接上下游 trace。
+        # 不要把 task_id 当 run_id —— 同一个 task 恢复/重跑会得到多个 run，混在一起就还原不出时间线。
+        bus = bus or EventBus(run_id=f"{task_id}-{uuid.uuid4().hex[:8]}")
         started = time.perf_counter()
         deadline = started + cfg.max_seconds
 
@@ -213,6 +216,7 @@ class AgentLoop:
         bus.emit(
             "run_start",
             task_id=task_id,
+            run_id=bus.run_id,
             max_steps=cfg.max_steps,
             max_seconds=cfg.max_seconds,
             tools=[s.name for s in self.registry.specs()],

@@ -1,0 +1,242 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Incident Copilot · 按 LangChain 四段生命周期看当前实现",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-agent-lifecycle-20261210-201500/agent-lifecycle.html",
+    "repository": {
+      "url": "https://github.com/Jzxccc/incident-copilot",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "0f90bc8a95461632583061134390ca0bee5fcabf"
+    },
+    "legend": {
+      "entries": {
+        "frontend": { "label": "用户与触发入口" },
+        "backend": { "label": "Agent 循环与工具层（Build）" },
+        "database": { "label": "路径上的状态载体" },
+        "cloud": { "label": "外部模型服务" },
+        "security": { "label": "安全前置检查" },
+        "messagebus": { "label": "错误翻译与止损策略" },
+        "external": { "label": "Test / Deploy / Monitor 缺口" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "trigger", "label": "触发入口" },
+    { "id": "context", "label": "上下文装配 · 权限" },
+    { "id": "reasoning", "label": "模型推理与决策" },
+    { "id": "execution", "label": "工具执行" },
+    { "id": "terminal", "label": "终止与回喂" },
+    { "id": "lifecycle", "label": "四段生命周期缺口", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "phase_build", "label": "Build · 代码已验证", "fromCol": 0, "toCol": 5, "variant": "emphasis" }
+  ],
+  "groups": [
+    { "id": "loop_budgets", "label": "预算与护栏", "lane": "reasoning", "fromCol": 2, "toCol": 3, "variant": "dashed" },
+    { "id": "observability", "label": "可观测性 · 已有内核", "lane": "terminal", "fromCol": 3, "toCol": 4, "variant": "dashed" },
+    { "id": "gaps", "label": "四段里还没建的部分", "lane": "lifecycle", "fromCol": 0, "toCol": 5, "variant": "security" }
+  ],
+  "mainPath": ["task", "messages", "llm", "calls", "executor", "diagnostics", "drain"],
+  "nodes": [
+    {
+      "id": "task",
+      "lane": "trigger",
+      "col": 0,
+      "type": "external",
+      "label": "故障任务",
+      "sublabel": "命令行传入的描述",
+      "tag": "AgentLoop.run(task)",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/demo.py", "line": 132, "end_line": 139, "label": "demo 装配 AgentLoop" }]
+    },
+    {
+      "id": "messages",
+      "lane": "context",
+      "col": 1,
+      "type": "backend",
+      "label": "上下文装配",
+      "sublabel": "system + user 消息",
+      "tag": "预算 deadline 同时建立",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/loop.py", "line": 192, "end_line": 208, "label": "装配消息与 ToolContext" }]
+    },
+    {
+      "id": "llm",
+      "lane": "reasoning",
+      "col": 2,
+      "type": "cloud",
+      "label": "DeepSeek · 调用模型",
+      "sublabel": "超时截断、错误翻译、用量",
+      "tag": "DeepSeekClient.complete",
+      "width": 156,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/llm.py", "line": 246, "end_line": 299, "label": "一次模型请求" }]
+    },
+    {
+      "id": "calls",
+      "lane": "reasoning",
+      "col": 3,
+      "type": "backend",
+      "label": "决策与护栏",
+      "sublabel": "无调用则收尾 · 幻觉工具名纠正",
+      "tag": "预算与去重",
+      "width": 156,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/loop.py", "line": 288, "end_line": 344, "label": "终止判断与护栏" }]
+    },
+    {
+      "id": "executor",
+      "lane": "execution",
+      "col": 4,
+      "type": "security",
+      "label": "执行前 4 道关",
+      "sublabel": "存在 → 权限 → JSON → Schema",
+      "tag": "保序并发",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/tools/registry.py", "line": 204, "end_line": 257, "label": "存在、权限、解析、校验" }]
+    },
+    {
+      "id": "diagnostics",
+      "lane": "execution",
+      "col": 5,
+      "type": "backend",
+      "label": "只读诊断工具",
+      "sublabel": "超时并执行、可重试再试",
+      "tag": "3 个只读工具",
+      "width": 140,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/tools/registry.py", "line": 259, "end_line": 338, "label": "超时与有限重试" }, { "path": "incident-copilot/src/incident_copilot/tools/diagnostics.py", "line": 127, "end_line": 230, "label": "3 个只读工具" }],
+      "explanation": "工具执行最危险的一点是超时：超时意味着不知道外部发生了什么，所以只读工具超时默认不重试，只有工具自己声明 retryable 才允许有限重试。"
+    },
+    {
+      "id": "text",
+      "lane": "terminal",
+      "col": 4,
+      "type": "backend",
+      "label": "终止原因",
+      "sublabel": "completed · max_steps 等",
+      "tag": "StopReason",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/loop.py", "line": 65, "end_line": 90, "label": "10 种终止原因" }]
+    },
+    {
+      "id": "drain",
+      "lane": "terminal",
+      "col": 5,
+      "type": "backend",
+      "label": "错误回喂",
+      "sublabel": "每个失败都补齐 tool 消息",
+      "tag": "先配对再回喂",
+      "width": 140,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/loop.py", "line": 375, "end_line": 392, "label": "逐条补齐 tool 消息" }]
+    },
+    {
+      "id": "bus",
+      "lane": "terminal",
+      "col": 3,
+      "type": "backend",
+      "label": "事件总线",
+      "sublabel": "结构化事件留在内存",
+      "tag": "EventBus · sink 只是补发",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/events.py", "line": 63, "end_line": 113, "label": "emit / since / sink" }]
+    },
+    {
+      "id": "errormap",
+      "lane": "reasoning",
+      "col": 4,
+      "type": "messagebus",
+      "label": "错误翻译与退避",
+      "sublabel": "只读事实 · 决策在调用方",
+      "tag": "retryable 判定",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/errors.py", "line": 16, "end_line": 41, "label": "错误只携带事实" }, { "path": "incident-copilot/src/incident_copilot/agent/loop.py", "line": 392, "end_line": 448, "label": "LLM 有限重试与退避" }]
+    },
+    {
+      "id": "trace_gap",
+      "lane": "lifecycle",
+      "col": 3,
+      "type": "external",
+      "label": "trace 落盘",
+      "sublabel": "Monitor：jsonl / 上报",
+      "tag": "缺口",
+      "width": 148,
+      "sources": [{ "path": "incident-copilot/src/incident_copilot/agent/events.py", "line": 110, "end_line": 113, "label": "sink 仅补发历史" }]
+    },
+    {
+      "id": "eval_gap",
+      "lane": "lifecycle",
+      "col": 0,
+      "type": "external",
+      "label": "固定评测集",
+      "sublabel": "Test：≥30 条案例",
+      "tag": "缺口",
+      "width": 148
+    },
+    {
+      "id": "deploy_gap",
+      "lane": "lifecycle",
+      "col": 5,
+      "type": "external",
+      "label": "检查点与恢复",
+      "sublabel": "Deploy：interrupt 后 resume",
+      "tag": "缺口",
+      "width": 148
+    }
+  ],
+  "edges": [
+    { "id": "task_messages", "from": "task", "to": "messages", "variant": "emphasis", "role": "main" },
+    { "id": "messages_llm", "from": "messages", "to": "llm", "variant": "emphasis", "role": "main" },
+    { "id": "llm_calls", "from": "llm", "to": "calls", "variant": "emphasis", "role": "main" },
+    { "id": "calls_executor", "from": "calls", "to": "executor", "label": "tool_calls", "variant": "emphasis", "role": "main" },
+    { "id": "executor_diagnostics", "from": "executor", "to": "diagnostics", "variant": "emphasis", "role": "main" },
+    { "id": "diagnostics_drain", "from": "diagnostics", "to": "drain", "label": "结果或错误", "variant": "emphasis", "role": "main" },
+    { "id": "calls_text", "from": "calls", "to": "text", "label": "给出最终文本", "role": "branch" },
+    { "id": "calls_bus", "from": "calls", "to": "bus", "label": "每个步骤都记事件", "variant": "dashed" },
+    { "id": "llm_errormap", "from": "llm", "to": "errormap", "label": "失败时翻译", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Build：已建好的骨架（代码可追）",
+      "items": [
+        "入口是 demo.py 装配 AgentLoop.run，没有 HTTP 服务与暂停中断机制",
+        "预算检查放在循环条件里：步数、耗时、token、工具次数耗尽即给明确终止原因",
+        "执行前 4 道关 + 超时与有限重试，且只读才允许重试"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Test：0 个评测，只有单测",
+      "items": [
+        "54 个离线单测覆盖循环、工具、LLM 客户端，但都不是任务级评测",
+        "缺固定数据集、判定器与回归对比，改 prompt 后无法判断是否退化"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Monitor：事件模型在，但落不了盘",
+      "items": [
+        "Event 有 run_id / seq / ts，emit 时留在内存，run_end 也记了原因与耗时",
+        "sink 只把已有事件补发一遍：之后 emit 的事件不会外发，trace 无法实时落盘"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Deploy：无持久化，无法恢复",
+      "items": [
+        "没有检查点与状态存储，进程中断即整次运行丢失",
+        "RunResult.messages 本身就是未来检查点要序列化的完整状态，但尚未落盘"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "演进主线",
+      "items": [
+        "先补 Monitor 的落盘，再让 trace 生成 Test 的案例，最后用评测验收 Deploy 的恢复",
+        "先做落盘与评测、后做部署持久化，是因为恢复是否重复执行工具只能由 trace + 评测来判定"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\candidate.json",
+    "sha256": "ed1721e729fc1b7ec02a72aeb23f5693e05dc83bf9aa3172e6247fc4bfab736d",
+    "bytes": 10048
+  },
+  "artifact": {
+    "path": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\agent-lifecycle.html",
+    "sha256": "0e04df0ca373ee960adc7fb89cb92eec5c022d0ec46ed39fe065b02538883641",
+    "bytes": 949895
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\agent-lifecycle.finalize.json",
+    "summaryReceipt": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\agent-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "D:\\Program Files (x86)\\dev\\Incident Copilot\\.archify\\workflow-agent-lifecycle-20261210-201500\\agent-lifecycle.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "0f90bc8a95461632583061134390ca0bee5fcabf",
+    "count": 13
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.3.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-10T12:16:39.145Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.3.0 → 3.3.5. A previous check at 2026-12-10T12:16:39.145Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4404,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}
