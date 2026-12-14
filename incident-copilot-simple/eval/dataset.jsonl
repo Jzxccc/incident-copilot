@@ -1,0 +1,1 @@
+{"id": "case-01", "task": "checkout 接口变慢，错误率上升到 12%，帮我排查原因并给出处理建议。", "must_mention": ["payment-api", "0.12"], "must_mention_any": ["连接池", "query timeout", "超时"], "must_not_mention": [], "max_latency_ms": 40000, "notes": "正向：根因在 payment-api，checkout 只是受害者。答错通常是停在 checkout 就下结论。"}
